@@ -1,3 +1,4 @@
+import 'package:glicogotas_app/parental_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -275,8 +276,15 @@ class TelaHomeState extends State<TelaHome>
                           );
                         case 1:
                           return CardButton(
-                            onTap: () =>
-                                _navigateToPage(const VideoDiabetesPage()),
+                            onTap: () async {
+                              final autorizado = await solicitarAutorizacao(
+                                context,
+                                'O vídeo usa o YouTube e pode abrir links externos.',
+                              );
+                              if (mounted && autorizado) {
+                                _navigateToPage(const VideoDiabetesPage());
+                              }
+                            },
                             color: Colors.orange,
                             label: "Vídeo",
                             icon: Icon(Icons.video_collection,

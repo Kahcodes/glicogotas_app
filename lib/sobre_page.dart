@@ -1,4 +1,6 @@
+import 'package:glicogotas_app/parental_gate.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -6,11 +8,22 @@ import 'package:google_fonts/google_fonts.dart';
 class SobrePage extends StatelessWidget {
   const SobrePage({super.key});
 
-  // Função para abrir links
-  Future<void> _launchURL(String url) async {
-    final Uri uri = Uri.parse(url);
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      throw 'Não foi possível abrir o link: $url';
+  Future<void> _launchURL(BuildContext context, String url) async {
+    final uri = Uri.parse(url);
+    final autorizado = await solicitarAutorizacao(
+      context,
+      'Este link abre ${uri.host} fora do Glicogotas.',
+    );
+    if (!context.mounted || !autorizado) return;
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } on PlatformException {
+      // O sistema pode recusar a abertura do aplicativo externo.
+    }
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Não foi possível abrir o link.')),
+      );
     }
   }
 
@@ -112,9 +125,11 @@ class SobrePage extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           _socialLink(
+                              context,
                               "Jordana", "https://instagram.com/jordanarosab"),
                           const SizedBox(width: 60),
                           _socialLink(
+                              context,
                               "Karyne", "https://instagram.com/kahlory__"),
                         ],
                       ),
@@ -164,6 +179,7 @@ class SobrePage extends StatelessWidget {
                       const SizedBox(height: 16),
                       GestureDetector(
                         onTap: () => _launchURL(
+                            context,
                             'https://www.instagram.com/glicogotas'),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -197,6 +213,7 @@ class SobrePage extends StatelessWidget {
                       const SizedBox(height: 12),
                       GestureDetector(
                         onTap: () => _launchURL(
+                            context,
                             "https://creativecommons.org/licenses/by/3.0/deed.en_US"),
                         child: Text(
                           "Música: Carnival Is Coming - Alex-Productions\nLicença: CC BY 3.0",
@@ -259,13 +276,13 @@ class SobrePage extends StatelessWidget {
   }
 
   /// Widget para ícone + nome do Instagram
-  Widget _socialLink(String name, String url) {
+  Widget _socialLink(BuildContext context, String name, String url) {
     return Column(
       children: [
         IconButton(
           icon: const Icon(FontAwesomeIcons.instagram,
               color: Colors.white, size: 36),
-          onPressed: () => _launchURL(url),
+          onPressed: () => _launchURL(context, url),
           tooltip: "Instagram $name",
         ),
         Text(
